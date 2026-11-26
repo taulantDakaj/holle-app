@@ -1164,3 +1164,37 @@ language sql stable security definer set search_path = public as $$
   where f.datum = nullif(p_datum,'')::date and f.tour = p_tour and f.aktiv limit 1;
 $$;
 -- get_my_order / get_mein_holle liefern zusätzlich 'zeit' (siehe Live-Migration kundenseite_sonderzeiten)
+
+-- Mein Holle: Eierbuch (Eier pro Tag je Kunde, nur über den persönlichen Link)
+create table if not exists mein_eier (
+  tel_key text not null,
+  datum date not null,
+  anzahl int not null check (anzahl between 0 and 500),
+  updated timestamptz not null default now(),
+  primary key (tel_key, datum)
+);
+alter table mein_eier enable row level security;
+
+create or replace function mein_eier_setzen(p_token text, p_datum date, p_anzahl int) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_key text;
+begin
+  select tel_key into v_key from kunden_zugang where token = p_token and length(p_token) >= 16;
+  if v_key is null then raise exception 'Link ungültig'; end if;
+  if p_datum is null or p_datum > current_date + 1 or p_datum < current_date - 400 then raise exception 'Ungültiges Datum'; end if;
+  if coalesce(p_anzahl,0) <= 0 then
+    delete from mein_eier where tel_key = v_key and datum = p_datum;
+  else
+    insert into mein_eier (tel_key, datum, anzahl) values (v_key, p_datum, least(p_anzahl, 500))
+    on conflict (tel_key, datum) do update set anzahl = excluded.anzahl, updated = now();
+  end if;
+end $$;
+
+create or replace function mein_eier_liste(p_token text) returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('datum', e.datum, 'anzahl', e.anzahl) order by e.datum), '[]'::json)
+  from mein_eier e join kunden_zugang z on z.tel_key = e.tel_key
+  where z.token = p_token and length(p_token) >= 16 and e.datum >= current_date - 400;
+$$;
+grant execute on function mein_eier_setzen(text, date, int) to anon, authenticated;
+grant execute on function mein_eier_liste(text) to anon, authenticated;

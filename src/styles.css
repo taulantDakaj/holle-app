@@ -333,3 +333,49 @@ body.printing .topbar, body.printing .fab { display: none !important; }
 .partner .st { font-size: .78rem; padding: .1rem .45rem; border-radius: 99px; background: #eee; white-space: nowrap; }
 .partner .st.abgeholt { background: #e8f5e9; color: #2e7d32; }
 .partner .st.storniert { background: #fdecea; color: #c62828; }
+
+/* Mein Hof */
+.kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kachel { border: 1px solid var(--line); background: #fbf6f2; border-radius: 16px; padding: 14px 10px; display: grid; gap: 2px; justify-items: center; text-align: center; cursor: pointer; font: inherit; color: inherit; }
+.kachel .ki { font-size: 1.8rem; }
+.kachel .sub { color: #777; font-size: .82rem; }
+.bereich-nav { margin: 10px 0 0; }
+.abc .suche { width: 100%; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 12px; font: inherit; margin: 6px 0 8px; box-sizing: border-box; }
+.abc-liste { display: grid; gap: 10px; margin-top: 10px; }
+.abc-item { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+.abc-item .huhn-bild { width: 64px; height: 64px; }
+.abc-item .sub { color: #777; font-size: .85rem; }
+.abc-text { margin: 6px 0 0; font-size: .92rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.abc-item.auf .abc-text { -webkit-line-clamp: unset; display: block; }
+.abc-aktion { margin-top: 8px; }
+.eier-tag { display: flex; gap: 8px; align-items: center; justify-content: center; }
+.eier-tag input { font: inherit; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 10px; }
+.eier-zaehler { display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; margin: 14px 0 4px; text-align: center; }
+.eier-zaehler button { height: 72px; border-radius: 50%; border: 0; font-size: 2.2rem; background: #f3ece9; cursor: pointer; }
+.eier-zaehler button:last-child { background: var(--accent, #9c2b1f); color: #fff; }
+.eier-zaehler b { display: block; font-size: 3rem; line-height: 1; }
+.eier-zaehler span { color: #777; font-size: .9rem; }
+.eier-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.eier-kpis div { background: #fbf6f2; border-radius: 12px; padding: 10px; text-align: center; }
+.eier-kpis b { display: block; font-size: 1.4rem; }
+.eier-kpis span { color: #777; font-size: .8rem; }
+.eier-chart { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; height: 130px; align-items: end; margin: 8px 0; }
+.eier-chart button { all: unset; display: grid; grid-template-rows: 16px 1fr 28px; height: 100%; text-align: center; cursor: pointer; }
+.eier-chart .n { font-size: .65rem; color: #555; }
+.eier-chart .balken { align-self: end; background: #e9b44c; border-radius: 4px 4px 0 0; min-height: 2px; }
+.eier-chart button.on .balken { background: var(--accent, #9c2b1f); }
+.eier-chart .t { font-size: .55rem; color: #777; line-height: 1.1; }
+.check-liste { border: 1px solid var(--line); border-radius: 14px; margin: 8px 0; overflow: hidden; }
+.check-kopf { all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; padding: 12px 14px; cursor: pointer; }
+.check-balken { height: 6px; background: #f3ece9; margin: 0 14px 6px; border-radius: 3px; overflow: hidden; }
+.check-balken span { display: block; height: 100%; background: #2e7d32; }
+.check-punkt { color: inherit; margin: 0; display: grid; grid-template-columns: 24px 1fr; gap: 8px; padding: 8px 14px; align-items: start; font-size: .95rem; }
+.check-punkt input { width: 20px; height: 20px; padding: 0; margin: 2px 0 0; accent-color: #2e7d32; }
+.check-punkt input:checked + span { color: #888; text-decoration: line-through; }
+.check-liste .linkbtn { margin: 0 14px 10px; }
+.klappe-heute { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.klappe-heute div { background: #fbf6f2; border-radius: 14px; padding: 12px; text-align: center; display: grid; gap: 2px; }
+.klappe-heute b { font-size: 1.8rem; }
+.klappe-heute .sub { color: #777; font-size: .78rem; }
+.klappe-tab { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.klappe-tab td { padding: 6px 4px; border-bottom: 1px solid var(--line); }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase, fmtDate, SHOP_WA } from './lib.js';
 import { TOURS } from './tours.js';
 import { Stempelkarte } from './Shop.jsx';
+import { HuehnerABC, Eierbuch, Checklisten, Klappe, Kacheln, BEREICHE } from './MeinExtras.jsx';
 
 export const VAPID_PUBLIC = 'BNH-HeXZtxDSakje4TWXUjrgzzTWVy9OW6nBDyTJPIQJj4-2U9lXVyqiV1zpxB1Iy3COiBa50IR15QRz_TSnvgE';
 const KEY = 'holle-mein';
@@ -51,6 +52,8 @@ export default function MeinHolle({ token }) {
   const [d, setD] = useState(undefined);
   const [push, setPush] = useState('?');
   const [pushMsg, setPushMsg] = useState('');
+  const [bereich, setBereichRoh] = useState('start');
+  const setBereich = (b) => { setBereichRoh(b); window.scrollTo({ top: 0 }); };
 
   useEffect(() => {
     if (!token) { setD(null); return; }
@@ -106,7 +109,19 @@ export default function MeinHolle({ token }) {
             <a className="btn wa" href={`https://wa.me/${SHOP_WA}?text=${encodeURIComponent('Hallo, kannst du mir meinen Mein-Holle-Link schicken?')}`}>Per WhatsApp anfragen</a>
           </div>
         )}
-        {d && (
+        {d && bereich !== 'start' && (
+          <>
+            <div className="chips bereich-nav">
+              <button type="button" onClick={() => setBereich('start')}>← Start</button>
+              {BEREICHE.map(([k, i, t]) => <button key={k} type="button" className={bereich === k ? 'on' : ''} onClick={() => setBereich(k)}>{i} {t}</button>)}
+            </div>
+            {bereich === 'abc' && <HuehnerABC />}
+            {bereich === 'eier' && <Eierbuch token={token} />}
+            {bereich === 'check' && <Checklisten />}
+            {bereich === 'klappe' && <Klappe />}
+          </>
+        )}
+        {d && bereich === 'start' && (
           <>
             {d.spruch && (
               <div className="card spruch">
@@ -130,6 +145,8 @@ export default function MeinHolle({ token }) {
                 <p className="hint">Fragt die App nach einem Code, gib diesen ein: <b className="code">{token.slice(0, 4).toUpperCase()}-{token.slice(4, 8).toUpperCase()}</b></p>
               </div>
             )}
+
+            <Kacheln onWahl={setBereich} />
 
             <div className="card">
               <h2>Neuigkeiten</h2>
