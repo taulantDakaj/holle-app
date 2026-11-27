@@ -141,7 +141,17 @@ export default function MeinHolle({ token }) {
             {push === 'ios-home' && (
               <div className="card push">
                 <b>📲 Mein Holle als App aufs iPhone</b>
-                <p>Tippe unten in Safari auf <b>Teilen</b> <span aria-hidden>⬆️</span> und dann <b>„Zum Home-Bildschirm“</b>. Öffne Mein Holle danach über das neue Symbol – dann kannst du auch Mitteilungen erlauben.</p>
+                {(() => {
+                  const ua = navigator.userAgent;
+                  if (/CriOS/i.test(ua)) return <p>Du nutzt Chrome: Tippe <b>oben rechts in der Adresszeile</b> auf <b>Teilen</b> <span aria-hidden>⬆️</span>, scrolle nach unten und wähle <b>„Zum Home-Bildschirm“</b>. Öffne Mein Holle danach über das neue Symbol.</p>;
+                  if (/EdgiOS/i.test(ua)) return <p>Du nutzt Edge: Tippe unten rechts auf <b>☰ Menü</b> → <b>Teilen</b> <span aria-hidden>⬆️</span>, scrolle nach unten und wähle <b>„Zum Home-Bildschirm“</b>. Klappt das nicht: Link kopieren und in <b>Safari</b> öffnen.</p>;
+                  if (/FxiOS|OPiOS|GSA\/|Instagram|FBAN|FBAV/i.test(ua)) return <p>In diesem Browser geht das leider nicht. Kopiere den Link und öffne ihn in <b>Safari</b> – dort unten auf <b>Teilen</b> <span aria-hidden>⬆️</span> und <b>„Zum Home-Bildschirm“</b>.</p>;
+                  return <p>Tippe unten in Safari auf <b>Teilen</b> <span aria-hidden>⬆️</span> und dann <b>„Zum Home-Bildschirm“</b>. Öffne Mein Holle danach über das neue Symbol – dann kannst du auch Mitteilungen erlauben.</p>;
+                })()}
+                {!/Version\/[\d.]+.*Safari/i.test(navigator.userAgent) || /CriOS|EdgiOS|FxiOS/i.test(navigator.userAgent) ? (
+                  <button type="button" className="btn small" onClick={() => { try { navigator.clipboard.writeText(location.href); setPushMsg('Link kopiert – jetzt Safari öffnen und oben einfügen.'); } catch { setPushMsg(location.href); } }}>🔗 Link kopieren (für Safari)</button>
+                ) : null}
+                {pushMsg && <p className="hint">{pushMsg}</p>}
                 <p className="hint">Fragt die App nach einem Code, gib diesen ein: <b className="code">{token.slice(0, 4).toUpperCase()}-{token.slice(4, 8).toUpperCase()}</b></p>
               </div>
             )}
