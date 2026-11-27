@@ -2066,7 +2066,7 @@ function gsBestaetText(g){
   return `Hallo ${vorname(g.name)}, vielen Dank für deine Gutschein-Bestellung bei Geflügelverkauf Holle 🎁🐔\n\n`+
     `${g.anzahl}× Gutschein über ${gsEuro(g.wert)} (${g.motiv==="neutral"?"ganzjährig":"Weihnachten"})${g.fuer?` für ${g.fuer}`:""}\n*Gesamt: ${gsEuro(g.summe)}*\n\n`+
     `Bitte bezahle den Betrag per PayPal oder Überweisung mit dem Verwendungszweck:\n*${vz}*\n\n${zahl}\n\n`+
-    (g.art==="post"?`Sobald das Geld da ist, schreiben wir den Gutschein von Hand und schicken ihn per Post an:\n${g.adresse}`:`Sobald das Geld da ist, liegt der Gutschein in Rietberg für dich bereit. Wann passt dir die Abholung?`)+`\n\n${SHOP_WA_TEXT_GRUSS}`;
+    (g.art==="post"?`Sobald das Geld da ist, füllen wir den Gutschein mit Name und Betrag aus und schicken ihn per Post an:\n${g.adresse}`:`Sobald das Geld da ist, liegt der Gutschein in Rietberg für dich bereit. Wann passt dir die Abholung?`)+`\n\n${SHOP_WA_TEXT_GRUSS}`;
 }
 function gsVerschicktText(g){
   const direkt=g.an==="beschenkt";
