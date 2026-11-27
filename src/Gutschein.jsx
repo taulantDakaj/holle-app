@@ -54,7 +54,7 @@ export default function Gutschein() {
           <p>Bestellnummer: <b>{done.nr}</b></p>
           <pre className="summary">{txt}{'\n'}Gesamt: {fmtPrice(done.summe)}</pre>
           <p>Wir melden uns per WhatsApp mit den Zahlungsdaten (PayPal oder Überweisung).
-            {done.art === 'post' ? ' Sobald das Geld da ist, schreiben wir den Gutschein von Hand und schicken ihn per Post los.' : ' Sobald das Geld da ist, liegt der Gutschein für dich in Rietberg bereit.'}</p>
+            {done.art === 'post' ? ' Sobald das Geld da ist, füllen wir den Gutschein mit Name und Betrag aus und schicken ihn per Post los.' : ' Sobald das Geld da ist, liegt der Gutschein für dich in Rietberg bereit.'}</p>
           <a className="btn wa" href={`https://wa.me/${SHOP_WA}?text=${encodeURIComponent(wa)}`}>Bestellung zusätzlich per WhatsApp schicken</a>
           <a className="btn ghost" href="./">Zur Tier-Bestellung</a>
         </div>
@@ -148,7 +148,7 @@ export default function Gutschein() {
         <section className="card info">
           <ul>
             <li>Bezahlung per PayPal oder Überweisung – die Daten bekommst du mit der Bestätigung per WhatsApp.</li>
-            <li>Nach Zahlungseingang schreiben wir den Gutschein von Hand und schicken ihn los.</li>
+            <li>Nach Zahlungseingang füllen wir den Gutschein mit Name und Betrag aus und schicken ihn los.</li>
             <li>Einlösbar für alle Tiere aus unserem Sortiment, an allen Haltepunkten oder in Rietberg. Keine Barauszahlung. Der Gutschein ist 3 Jahre gültig, gerechnet ab Kauf.</li>
             <li>Fragen? <a href={`tel:${SHOP_PHONE.replace(/\s/g, '')}`}>{SHOP_PHONE}</a> oder WhatsApp.</li>
           </ul>
