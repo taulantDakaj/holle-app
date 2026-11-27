@@ -379,3 +379,17 @@ body.printing .topbar, body.printing .fab { display: none !important; }
 .klappe-heute .sub { color: #777; font-size: .78rem; }
 .klappe-tab { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .klappe-tab td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+
+/* Meine Gruppe */
+.gruppe h2 .sub { color: #777; font-weight: 500; font-size: .9rem; }
+.gruppe .huhn { grid-template-columns: 56px 1fr auto; }
+.gruppe .huhn-text { display: grid; gap: 1px; }
+.gruppe-btns { display: flex; gap: 6px; align-items: center; }
+.gruppe-neu { margin-top: 10px; width: 100%; }
+.gruppe-form { display: grid; gap: 10px; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fbf6f2; }
+.gruppe-form label { display: grid; gap: 4px; margin: 0; font-size: .9rem; color: inherit; }
+.gruppe-form input { font: inherit; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box; }
+.gruppe-stepper { display: grid; grid-template-columns: 48px 1fr 48px; gap: 6px; }
+.gruppe-stepper button { border: 0; border-radius: 10px; background: #f3ece9; font-size: 1.4rem; cursor: pointer; }
+.gruppe-stepper input { text-align: center; }
+.gruppe-aktion { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase, fmtDate, SHOP_WA } from './lib.js';
 import { TOURS } from './tours.js';
 import { Stempelkarte } from './Shop.jsx';
-import { HuehnerABC, Eierbuch, Checklisten, Klappe, Kacheln, BEREICHE } from './MeinExtras.jsx';
+import { HuehnerABC, Eierbuch, Checklisten, Klappe, Kacheln, BEREICHE, MeineGruppe } from './MeinExtras.jsx';
 
 export const VAPID_PUBLIC = 'BNH-HeXZtxDSakje4TWXUjrgzzTWVy9OW6nBDyTJPIQJj4-2U9lXVyqiV1zpxB1Iy3COiBa50IR15QRz_TSnvgE';
 const KEY = 'holle-mein';
@@ -188,22 +188,7 @@ export default function MeinHolle({ token }) {
               </div>
             )}
 
-            <div className="card">
-              <h2>Meine Hühner</h2>
-              {d.huehner.length === 0 && <p className="hint">Sobald du Tiere bei uns abgeholt hast, erscheinen sie hier.</p>}
-              <div className="huehner">
-                {d.huehner.map((h) => (
-                  <div key={h.tier} className="huhn">
-                    <div className="huhn-bild">{h.bild_url ? <img src={h.bild_url} alt="" loading="lazy" /> : <span>🐔</span>}</div>
-                    <div className="huhn-text">
-                      <b>{h.anzahl} × {h.tier}</b>
-                      <span className="sub">{seitText(h.seit)}</span>
-                    </div>
-                    {h.product_id && h.bestellbar && <a className="btn ghost small" href={nachLink(h)}>Nochmal</a>}
-                  </div>
-                ))}
-              </div>
-            </div>
+            <MeineGruppe token={token} huehner={d.huehner} nachLink={nachLink} seitText={seitText} />
 
             {d.stempelkarte && <Stempelkarte k={d.stempelkarte} />}
 

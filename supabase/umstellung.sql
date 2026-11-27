@@ -1198,3 +1198,62 @@ language sql stable security definer set search_path = public as $$
 $$;
 grant execute on function mein_eier_setzen(text, date, int) to anon, authenticated;
 grant execute on function mein_eier_liste(text) to anon, authenticated;
+
+-- Mein Holle: Meine Gruppe (eigene Tiere manuell eintragen, Holle-Tiere korrigieren)
+create table if not exists mein_tiere (
+  id uuid primary key default gen_random_uuid(),
+  tel_key text not null,
+  tier text not null check (length(tier) between 1 and 80),
+  anzahl int not null check (anzahl between 0 and 9999),
+  name text check (name is null or length(name) <= 80),
+  seit date,
+  notiz text check (notiz is null or length(notiz) <= 300),
+  holle_tier text,
+  updated timestamptz not null default now()
+);
+create index if not exists mein_tiere_key on mein_tiere (tel_key);
+alter table mein_tiere enable row level security;
+
+create or replace function mein_tiere_liste(p_token text) returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('id', t.id, 'tier', t.tier, 'anzahl', t.anzahl, 'name', t.name, 'seit', t.seit, 'notiz', t.notiz, 'holle_tier', t.holle_tier) order by t.holle_tier nulls last, t.seit nulls last, t.tier), '[]'::json)
+  from mein_tiere t join kunden_zugang z on z.tel_key = t.tel_key
+  where z.token = p_token and length(p_token) >= 16;
+$$;
+
+create or replace function mein_tier_speichern(p_token text, p_id uuid, p_tier text, p_anzahl int, p_name text, p_seit date, p_notiz text, p_holle_tier text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_key text; v_id uuid;
+begin
+  select tel_key into v_key from kunden_zugang where token = p_token and length(p_token) >= 16;
+  if v_key is null then raise exception 'Link ungültig'; end if;
+  if coalesce(trim(p_tier),'') = '' then raise exception 'Bitte Rasse angeben'; end if;
+  if p_holle_tier is not null then
+    select id into v_id from mein_tiere where tel_key = v_key and holle_tier = p_holle_tier;
+    if v_id is not null then p_id := v_id; end if;
+  end if;
+  if p_id is null then
+    if (select count(*) from mein_tiere where tel_key = v_key) >= 200 then raise exception 'Zu viele Einträge'; end if;
+    insert into mein_tiere (tel_key, tier, anzahl, name, seit, notiz, holle_tier)
+    values (v_key, left(trim(p_tier),80), greatest(0, least(coalesce(p_anzahl,1), 9999)), nullif(left(trim(coalesce(p_name,'')),80),''), p_seit, nullif(left(trim(coalesce(p_notiz,'')),300),''), p_holle_tier)
+    returning id into v_id;
+  else
+    update mein_tiere set tier = left(trim(p_tier),80), anzahl = greatest(0, least(coalesce(p_anzahl,1), 9999)), name = nullif(left(trim(coalesce(p_name,'')),80),''),
+      seit = p_seit, notiz = nullif(left(trim(coalesce(p_notiz,'')),300),''), updated = now()
+    where id = p_id and tel_key = v_key returning id into v_id;
+    if v_id is null then raise exception 'Nicht gefunden'; end if;
+  end if;
+  return v_id;
+end $$;
+
+create or replace function mein_tier_loeschen(p_token text, p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_key text;
+begin
+  select tel_key into v_key from kunden_zugang where token = p_token and length(p_token) >= 16;
+  if v_key is null then raise exception 'Link ungültig'; end if;
+  delete from mein_tiere where id = p_id and tel_key = v_key;
+end $$;
+grant execute on function mein_tiere_liste(text) to anon, authenticated;
+grant execute on function mein_tier_speichern(text, uuid, text, int, text, date, text, text) to anon, authenticated;
+grant execute on function mein_tier_loeschen(text, uuid) to anon, authenticated;

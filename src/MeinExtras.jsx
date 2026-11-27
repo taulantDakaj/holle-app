@@ -288,3 +288,111 @@ export function Kacheln({ onWahl }) {
     </div>
   );
 }
+
+/* ================= Meine Gruppe: Holle-Tiere + eigene Tiere ================= */
+const leer = { id: null, tier: '', anzahl: 1, name: '', seit: '', notiz: '', holle_tier: null };
+export function MeineGruppe({ token, huehner, nachLink, seitText }) {
+  const [liste, setListe] = useState(null);
+  const [form, setForm] = useState(null);
+  const [namen, setNamen] = useState([]);
+  const [msg, setMsg] = useState('');
+  const laden = () => supabase.rpc('mein_tiere_liste', { p_token: token }).then(({ data, error }) => setListe(error ? [] : data || []));
+  useEffect(() => { laden(); }, [token]);
+  function oeffnen(f) {
+    setMsg(''); setForm(f);
+    if (!namen.length) supabase.rpc('get_shop_data').then(({ data }) => setNamen(((data && data.products) || []).map((p) => p.name)));
+  }
+  async function speichern(e) {
+    e.preventDefault();
+    if (!form.tier.trim()) { setMsg('Bitte Rasse oder Art eintragen.'); return; }
+    const { error } = await supabase.rpc('mein_tier_speichern', {
+      p_token: token, p_id: form.id, p_tier: form.tier, p_anzahl: +form.anzahl || 0, p_name: form.name,
+      p_seit: form.seit ? form.seit + '-01' : null, p_notiz: form.notiz, p_holle_tier: form.holle_tier,
+    });
+    if (error) { setMsg('Speichern hat nicht geklappt – bitte nochmal versuchen.'); return; }
+    setForm(null); laden();
+  }
+  async function loeschen(id) {
+    if (!confirm('Eintrag löschen?')) return;
+    await supabase.rpc('mein_tier_loeschen', { p_token: token, p_id: id }); setForm(null); laden();
+  }
+  const eigene = (liste || []).filter((t) => !t.holle_tier);
+  const korr = (tier) => (liste || []).find((t) => t.holle_tier === tier);
+  const summe = huehner.reduce((a, h) => a + (korr(h.tier) ? korr(h.tier).anzahl : h.anzahl), 0) + eigene.reduce((a, t) => a + t.anzahl, 0);
+  const monat = (s) => (s ? new Date(s + 'T12:00').toLocaleDateString('de-DE', { month: 'short', year: 'numeric' }) : '');
+  return (
+    <div className="card gruppe">
+      <h2>Meine Gruppe {summe > 0 && <span className="sub">· {summe} {summe === 1 ? 'Tier' : 'Tiere'}</span>}</h2>
+      {huehner.length === 0 && eigene.length === 0 && <p className="hint">Trag hier alle deine Tiere ein – auch die, die du schon hattest. Tiere, die du bei uns abholst, erscheinen automatisch.</p>}
+      <div className="huehner">
+        {huehner.map((h) => {
+          const k = korr(h.tier);
+          return (
+            <div key={'h' + h.tier} className="huhn">
+              <div className="huhn-bild">{h.bild_url ? <img src={h.bild_url} alt="" loading="lazy" /> : <span>🐔</span>}</div>
+              <div className="huhn-text">
+                <b>{k ? k.anzahl : h.anzahl} × {h.tier}</b>
+                <span className="sub">von Holle · {seitText(h.seit)}{k && k.anzahl !== h.anzahl ? ` · ${h.anzahl} gekauft` : ''}</span>
+                {k && k.name && <span className="sub">„{k.name}“</span>}
+                {k && k.notiz && <span className="sub">📝 {k.notiz}</span>}
+              </div>
+              <div className="gruppe-btns">
+                <button type="button" className="btn ghost small" aria-label="bearbeiten" onClick={() => oeffnen(k ? { ...k, seit: (k.seit || '').slice(0, 7) } : { ...leer, tier: h.tier, anzahl: h.anzahl, holle_tier: h.tier })}>✎</button>
+                {h.product_id && h.bestellbar && <a className="btn ghost small" href={nachLink(h)}>Nochmal</a>}
+              </div>
+            </div>
+          );
+        })}
+        {eigene.map((t) => (
+          <div key={t.id} className="huhn">
+            <div className="huhn-bild"><span>🏡</span></div>
+            <div className="huhn-text">
+              <b>{t.anzahl} × {t.tier}</b>
+              <span className="sub">{[t.name && `„${t.name}“`, t.seit && 'seit ' + monat(t.seit)].filter(Boolean).join(' · ') || 'eigene Tiere'}</span>
+              {t.notiz && <span className="sub">📝 {t.notiz}</span>}
+            </div>
+            <div className="gruppe-btns">
+              <button type="button" className="btn ghost small" aria-label="bearbeiten" onClick={() => oeffnen({ ...t, seit: (t.seit || '').slice(0, 7) })}>✎</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {!form && <button type="button" className="btn small gruppe-neu" onClick={() => oeffnen({ ...leer })}>＋ Tiere hinzufügen</button>}
+      {form && (
+        <form className="gruppe-form" onSubmit={speichern}>
+          <b>{form.holle_tier ? `${form.holle_tier} anpassen` : form.id ? 'Eintrag bearbeiten' : 'Tiere hinzufügen'}</b>
+          {!form.holle_tier && (
+            <label>Rasse / Art
+              <input list="gruppe-rassen" value={form.tier} maxLength={80} placeholder="z. B. Sussex, Zwerg-Seidenhuhn, Laufente" onChange={(e) => setForm({ ...form, tier: e.target.value })} />
+              <datalist id="gruppe-rassen">{namen.map((n) => <option key={n} value={n} />)}</datalist>
+            </label>
+          )}
+          <label>{form.holle_tier ? 'Davon noch da' : 'Anzahl'}
+            <div className="gruppe-stepper">
+              <button type="button" onClick={() => setForm({ ...form, anzahl: Math.max(0, (+form.anzahl || 0) - 1) })}>−</button>
+              <input type="number" inputMode="numeric" min="0" max="9999" value={form.anzahl} onChange={(e) => setForm({ ...form, anzahl: e.target.value })} />
+              <button type="button" onClick={() => setForm({ ...form, anzahl: (+form.anzahl || 0) + 1 })}>+</button>
+            </div>
+          </label>
+          <label>Name(n) <span className="sub">(optional)</span>
+            <input value={form.name || ''} maxLength={80} placeholder="z. B. Berta, Frieda" onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          </label>
+          {!form.holle_tier && (
+            <label>Seit <span className="sub">(optional)</span>
+              <input type="month" value={form.seit || ''} onChange={(e) => setForm({ ...form, seit: e.target.value })} />
+            </label>
+          )}
+          <label>Notiz <span className="sub">(optional)</span>
+            <input value={form.notiz || ''} maxLength={300} placeholder="z. B. legt grüne Eier, brütet gern" onChange={(e) => setForm({ ...form, notiz: e.target.value })} />
+          </label>
+          {msg && <p className="hint">{msg}</p>}
+          <div className="gruppe-aktion">
+            <button type="submit" className="btn primary small">Speichern</button>
+            <button type="button" className="btn ghost small" onClick={() => setForm(null)}>Abbrechen</button>
+            {form.id && <button type="button" className="linkbtn" onClick={() => loeschen(form.id)}>{form.holle_tier ? 'Zurücksetzen' : 'Löschen'}</button>}
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
