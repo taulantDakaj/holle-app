@@ -140,7 +140,8 @@ const LISTEN = [
   { id: 'neu', titel: 'Neue Hühner – die ersten Tage', punkte: [
     'Stall vorbereitet: trockene Einstreu, Sitzstangen, Legenest, Futter und frisches Wasser',
     'Die Hühner die ersten 3–7 Tage im Stall bzw. im kleinen Auslauf lassen, damit sie den Stall als Zuhause annehmen',
-    'Neue Tiere nicht sofort zu einer bestehenden Gruppe setzen – erst mit Sichtkontakt (z. B. Gitter) aneinander gewöhnen',
+    'Neue Hühner zuerst getrennt halten (Quarantäne, ca. 2–3 Wochen) und beobachten – so schleppst du keine Krankheiten oder Parasiten in deine Gruppe ein',
+    'Neue Tiere nicht sofort zu einer bestehenden Gruppe setzen – nach der Quarantäne erst mit Sichtkontakt (z. B. Gitter) aneinander gewöhnen',
     'Täglich kurz beobachten: fressen, trinken, munter?',
     'Geduld beim Legen: Hybriden legen meist nach 2–4 Wochen, Rassehühner oft erst nach 6–12 Wochen',
   ] },
