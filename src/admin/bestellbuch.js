@@ -963,7 +963,21 @@ function kundenListe(){
     return {...c,orders:os,name:last.kunde,telefon:os.find(o=>o.telefon)?.telefon||"",wohnort:os.find(o=>o.wohnort)?.wohnort||"",
       anzahl:act.length,tiere:act.reduce((a,o)=>a+stueck(o),0),umsatz:act.reduce((a,o)=>a+betrag(o),0),letzte:last.datum,info,...stempel(os,info)};
   }).concat(Object.entries(kundenInfo||{}).filter(([k,i])=>i.kontakt&&i.telefon&&!m.has(k)).map(([k,i])=>
-    ({key:k,orders:[],name:i.name||i.telefon,telefon:i.telefon,wohnort:i.wohnort||"",anzahl:0,tiere:0,umsatz:0,letzte:"",info:i,kontaktNur:true,...stempel([],i)})));
+    ({key:k,orders:[],name:i.name||i.telefon,telefon:i.telefon,wohnort:i.wohnort||"",anzahl:0,tiere:0,umsatz:0,letzte:"",info:i,kontaktNur:true,...stempel([],i)})))
+  .concat(gsKunden(m));
+}
+function gsVon(key){return (typeof gutscheine!=="undefined"?gutscheine:[]).some(g=>g.status!=="storniert"&&telKey(g.telefon)===key)}
+// Gutschein-Käufer ohne Tierbestellung/Kontakt erscheinen automatisch in der Kartei
+function gsKunden(m){
+  const seen=new Set(), out=[];
+  (typeof gutscheine!=="undefined"?gutscheine:[]).forEach(g=>{
+    const k=telKey(g.telefon); if(!k||g.status==="storniert"||m.has(k)||seen.has(k)) return;
+    const i=kundenInfo[k]; if(i&&i.kontakt&&i.telefon) return;
+    seen.add(k);
+    const ort=String(g.adresse||"").split("\n").pop().replace(/^\s*\d{4,5}\s*/,"").trim();
+    out.push({key:k,orders:[],name:g.name||g.telefon,telefon:g.telefon,wohnort:ort,anzahl:0,tiere:0,umsatz:0,letzte:"",info:i||{},gutscheinNur:true,...stempel([],i||{})});
+  });
+  return out;
 }
 function stempel(os,info){
   if(!info.karte||info.gewerbe) return {stempel:0,frei:0};
@@ -993,9 +1007,10 @@ function renderKunden(){
   if(f==="stamm") ks=ks.filter(k=>k.anzahl>=3);
   if(f==="kontakt") ks=ks.filter(k=>k.kontaktNur);
   if(f==="interessent") ks=ks.filter(k=>k.info.interessent);
+  if(f==="gutschein") ks=ks.filter(k=>gsVon(k.key));
   ks.sort((a,b)=>b.frei-a.frei||(b.letzte||"").localeCompare(a.letzte||"")||a.name.localeCompare(b.name,"de"));
   tb.innerHTML=`<thead><tr><th>Kunde</th><th class="num">Bestellungen</th><th class="num">Tiere</th><th class="num">Umsatz</th><th>Zuletzt</th><th>Stempelkarte</th></tr></thead><tbody>`+
-    (ks.length?ks.slice(0,300).map(k=>`<tr class="row" data-k="${esc(k.key)}" tabindex="0"><td><b>${esc(k.name)}</b>${k.info.interessent&&!k.anzahl?' <span class="chip neu">Interessent</span>':""}<br><span class="sub">${esc(k.telefon)}${k.wohnort?" · "+esc(k.wohnort):""}</span>${k.info.interesse?`<br><span class="sub">💡 ${esc(k.info.interesse)}</span>`:""}</td>
+    (ks.length?ks.slice(0,300).map(k=>`<tr class="row" data-k="${esc(k.key)}" tabindex="0"><td><b>${esc(k.name)}</b>${k.info.interessent&&!k.anzahl?' <span class="chip neu">Interessent</span>':""}${gsVon(k.key)?' <span class="chip">🎁 Gutschein</span>':""}<br><span class="sub">${esc(k.telefon)}${k.wohnort?" · "+esc(k.wohnort):""}</span>${k.info.interesse?`<br><span class="sub">💡 ${esc(k.info.interesse)}</span>`:""}</td>
       <td class="num">${k.anzahl}</td><td class="num">${k.tiere}</td><td class="num">${k.umsatz?esc(eur(k.umsatz)):"–"}</td><td style="white-space:nowrap">${esc(dShort(k.letzte))}</td>
       <td>${k.info.gewerbe?'<span class="chip">Gewerbe</span>':k.info.karte?`${stempelDots(k)}${k.frei?` <span class="chip neu">${k.frei}× gratis</span>`:""}`:'<span class="sub">–</span>'}</td></tr>`).join("")
       :`<tr><td colspan="6" class="empty">Keine Kunden gefunden.</td></tr>`)+`</tbody>`;
@@ -1330,7 +1345,7 @@ function renderRund(){
   if(!$("#rn-text").value) $("#rn-text").value=a.text||RN_STD;
   let ks=kundenListe().filter(k=>telKey(k.telefon)&&!k.info.keineRund);
   const f=$("#rn-f").value;
-  if(f==="best") ks=ks.filter(k=>k.anzahl>0); if(f==="kontakt") ks=ks.filter(k=>k.kontaktNur); if(f==="interessent") ks=ks.filter(k=>k.info.interessent); if(f==="stamm") ks=ks.filter(k=>k.anzahl>=3);
+  if(f==="best") ks=ks.filter(k=>k.anzahl>0); if(f==="kontakt") ks=ks.filter(k=>k.kontaktNur); if(f==="interessent") ks=ks.filter(k=>k.info.interessent); if(f==="stamm") ks=ks.filter(k=>k.anzahl>=3); if(f==="gutschein") ks=ks.filter(k=>gsVon(k.key));
   const letzterOrt=k=>(k.orders.find(o=>o.status!=="storniert")||{}).ort||k.info.ort||"";
   const oSel=$("#rn-ort"), oc=oSel.value, orte=[...new Set(ks.map(letzterOrt).filter(Boolean))].sort((x,y)=>x.localeCompare(y,"de"));
   oSel.innerHTML=`<option value="">Alle</option>`+orte.map(o=>`<option${o===oc?" selected":""}>${esc(o)}</option>`).join("");
@@ -1338,7 +1353,7 @@ function renderRund(){
   ks.sort((x,y)=>(ges[x.key]?1:0)-(ges[y.key]?1:0)||x.name.localeCompare(y.name,"de"));
   if(($("#rn-text").value||"").includes("{meinholle}")) meinLinksLaden(ks.slice(0,400).map(k=>k.key),renderRund);
   $("#rn-info").textContent=`${ks.filter(k=>ges[k.key]).length} von ${ks.length} angeschrieben.`;
-  box.innerHTML=ks.slice(0,400).map(k=>`<div class="kitem${ges[k.key]?" bezahlt":""}"><div class="kl"><b>${esc(k.name)}</b> <span class="sub">${esc(k.telefon)}${letzterOrt(k)?" · "+esc(letzterOrt(k)):k.kontaktNur?" · Kontakt":""}</span></div>
+  box.innerHTML=ks.slice(0,400).map(k=>`<div class="kitem${ges[k.key]?" bezahlt":""}"><div class="kl"><b>${esc(k.name)}</b> <span class="sub">${esc(k.telefon)}${letzterOrt(k)?" · "+esc(letzterOrt(k)):k.kontaktNur?" · Kontakt":k.gutscheinNur?" · 🎁 Gutschein"+(k.wohnort?" · "+esc(k.wohnort):""):""}</span></div>
     <div class="kr"><a class="btn ${ges[k.key]?"ghost":"wa"}" target="_blank" rel="noopener" data-rn="${esc(k.key)}" href="https://wa.me/${esc(telKey(k.telefon))}?text=${encodeURIComponent(rnText(k))}">${ges[k.key]?"✓ Nochmal":"Senden"}</a>
       <button class="btn ghost" type="button" data-rnstop="${esc(k.key)}" title="Hat mit STOPP geantwortet">Stopp</button></div></div>`).join("")||`<p class="empty">Keine Kunden.</p>`;
   box.querySelectorAll("[data-rnstop]").forEach(b=>b.onclick=async()=>{const k=kundenListe().find(x=>x.key===b.dataset.rnstop);if(!k)return;
@@ -2041,7 +2056,7 @@ function preisInfo(p){
 var gutscheine=[], gsEinst={};
 function gsOffenNeu(){return (gutscheine||[]).filter(g=>g.status==="neu").length}
 const GS_ST={neu:"Neu",bestaetigt:"Zahlung angefragt",bezahlt:"Bezahlt",verschickt:"Verschickt",abgeholt:"Abgeholt",eingeloest:"Eingelöst",storniert:"Storniert"};
-window.__holle.db.collection("gutscheine").onSnapshot(s=>{gutscheine=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.created).localeCompare(String(a.created)));renderGutscheine();badge("#gs-n",gsOffenNeu());try{renderNachrichten()}catch(e){}},()=>{});
+window.__holle.db.collection("gutscheine").onSnapshot(s=>{gutscheine=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.created).localeCompare(String(a.created)));renderGutscheine();badge("#gs-n",gsOffenNeu());try{renderNachrichten()}catch(e){}try{renderKunden()}catch(e){}},()=>{});
 window.__holle.db.collection("einstellungen").onSnapshot(s=>{const d=s.docs.find(x=>x.id==="gutschein");gsEinst=d?d.data():{};
   [["paypal","#gs-paypal"],["iban","#gs-iban"]].forEach(([k,id])=>{const e=$(id);if(e&&document.activeElement!==e)e.value=gsEinst[k]||""})},()=>{});
 ["#gs-paypal","#gs-iban"].forEach(id=>{const e=$(id);if(e)e.addEventListener("change",async()=>{
