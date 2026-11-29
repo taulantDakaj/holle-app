@@ -1163,6 +1163,7 @@ language sql stable security definer set search_path = public as $$
   select nullif(f.zeiten->>p_ort, '') from fahrten f
   where f.datum = nullif(p_datum,'')::date and f.tour = p_tour and f.aktiv limit 1;
 $$;
+-- get_mein_holle: Vorname fällt zusätzlich auf Gutschein-Name zurück (Live-Migration mein_holle_name_aus_gutschein)
 -- get_my_order / get_mein_holle liefern zusätzlich 'zeit' (siehe Live-Migration kundenseite_sonderzeiten)
 
 -- Mein Holle: Eierbuch (Eier pro Tag je Kunde, nur über den persönlichen Link)

@@ -2098,6 +2098,7 @@ function renderGutscheine(){
     if(!["eingeloest","storniert"].includes(st)) aktion+=btn("storniert","Storno");
     const zurueck={bestaetigt:"neu",bezahlt:"bestaetigt",verschickt:"bezahlt",abgeholt:"bezahlt",eingeloest:g.art==="post"?"verschickt":"abgeholt",storniert:g.am_bestaetigt?"bestaetigt":"neu"}[st];
     if(zurueck) aktion+=`<button class="btn ghost" type="button" data-gsback="${esc(g.id)}" data-st="${zurueck}">↩ Rückgängig</button>`;
+    if(telKey(g.telefon)&&st!=="storniert") aktion+=`<a class="btn ghost" target="_blank" rel="noopener" data-gsmein="${esc(g.id)}" href="#">📲 Mein-Holle-Link</a>`;
     return `<div class="kitem${["eingeloest","storniert"].includes(st)?" bezahlt":""}"><div class="kl"><b>${esc(gsVZ(g))}</b> · <b>${esc(g.name)}</b> <span class="sub">${esc(g.telefon)}${g.email?" · "+esc(g.email):""}</span>
       <div>${g.anzahl}× ${gsEuro(g.wert)} = <b>${gsEuro(g.summe)}</b> · ${g.motiv==="neutral"?"ganzjährig":"Weihnachten"} · ${g.art==="post"?(g.an==="beschenkt"?"Post direkt an Beschenkten":"Post an Käufer"):"Abholung Rietberg"}</div>
       ${g.art==="post"?`<div class="sub">📮 ${esc(g.adresse)}</div>`:""}
@@ -2107,6 +2108,11 @@ function renderGutscheine(){
       <div class="kr">${aktion}</div></div>`}).join("");
   box.querySelectorAll("[data-gs]").forEach(b=>b.onclick=()=>{const st=b.dataset.st;if(st==="storniert"&&!confirm("Gutschein-Bestellung stornieren?"))return;gsSetze(b.dataset.gs,{status:st,["am_"+st]:new Date().toISOString()})});
   box.querySelectorAll("[data-gsback]").forEach(b=>b.onclick=()=>{if(!confirm(`Status zurück auf „${GS_ST[b.dataset.st]}“ setzen?`))return;gsSetze(b.dataset.gsback,{status:b.dataset.st})});
+  {const keys=[...new Set(ls.map(g=>telKey(g.telefon)).filter(Boolean))];
+   const setzMein=()=>box.querySelectorAll("[data-gsmein]").forEach(a=>{const g=gutscheine.find(x=>x.id===a.dataset.gsmein);const nr=g&&telKey(g.telefon);const l=nr&&meinLink(nr);
+     if(!l){a.style.opacity=.5;return} a.style.opacity=1;
+     a.href=`https://wa.me/${nr}?text=${encodeURIComponent(`Hallo ${vorname(g.name)}, hier ist Geflügelverkauf Holle 🐔\nIn „Mein Holle“ siehst du unsere Neuigkeiten, deine Bestellungen und praktische Helfer wie Hühner-ABC, Eierbuch und Checklisten:\n${l}\n\nTipp: Seite öffnen → Teilen → „Zum Home-Bildschirm“, dann hast du sie wie eine App.`)}`});
+   if(keys.length){if(keys.every(k=>meinLink(k))) setzMein(); else {setzMein(); meinLinksLaden(keys,setzMein)}}}
   box.querySelectorAll("[data-gsqr]").forEach(b=>b.onclick=()=>{const g=gutscheine.find(x=>x.id===b.dataset.gsqr);if(g)giroCodeTeilen(g,b)});
   box.querySelectorAll("[data-gswa]").forEach(a=>a.addEventListener("click",()=>{const g=gutscheine.find(x=>x.id===a.dataset.gswa);const vz=g&&!g.vz?{vz:gsVZ(g)}:{};
     if(a.dataset.st)gsSetze(a.dataset.gswa,{status:a.dataset.st,["am_"+a.dataset.st]:new Date().toISOString(),...vz});else if(vz.vz)gsSetze(a.dataset.gswa,vz)}));
