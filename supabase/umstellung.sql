@@ -1258,3 +1258,23 @@ end $$;
 grant execute on function mein_tiere_liste(text) to anon, authenticated;
 grant execute on function mein_tier_speichern(text, uuid, text, int, text, date, text, text) to anon, authenticated;
 grant execute on function mein_tier_loeschen(text, uuid) to anon, authenticated;
+
+-- Telegram: Direktlinks ins Bestellbuch (#b=<Bestellung>, #gs=<Gutschein>, #wl) – live als Migration telegram_direktlinks
+drop function if exists push_senden(text, text);
+create or replace function push_senden(titel text, text_ text, link text default '') returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_tg_token text := (select value from app_settings where key = 'telegram_token');
+  v_tg_chat  text := (select value from app_settings where key = 'telegram_chat_id');
+begin
+  if coalesce(v_tg_token,'') = '' or coalesce(v_tg_chat,'') = '' then return; end if;
+  begin
+    perform net.http_post(
+      url := 'https://api.telegram.org/bot' || v_tg_token || '/sendMessage',
+      body := jsonb_build_object('chat_id', v_tg_chat, 'text', '🐔 ' || titel || E'\n' || text_ ||
+                E'\n\nhttps://bestellen.gefluegelverkauf-holle.de/admin.html' || coalesce(link, ''), 'disable_web_page_preview', true),
+      headers := '{"Content-Type":"application/json"}'::jsonb);
+  exception when others then null;
+  end;
+end $$;
+-- Aufrufer (bb_neu_benachrichtigen, join_waitlist, cancel_my_order, submit_gutschein) geben live den Link mit.

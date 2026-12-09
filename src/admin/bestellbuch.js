@@ -129,7 +129,7 @@ async function deleteOrder(id){
     mode="db"; $("#syncState").textContent="Online gespeichert · auf allen Geräten gleich";
     db.doc("einstellungen/plz").onSnapshot(d=>{plzEigen=(d.exists&&d.data().plz)||{};renderPlzTable();renderFahr()},()=>{});
     db.collection("einkauf").onSnapshot(s=>{einkauf={};s.docs.forEach(d=>einkauf[d.id]=d.data().tiere||{});syncEinkauf()},()=>{});
-    db.collection("orders").onSnapshot(s=>{orders=s.docs.map(d=>norm({id:d.id,...d.data()}));renderAll()},
+    db.collection("orders").onSnapshot(s=>{orders=s.docs.map(d=>norm({id:d.id,...d.data()}));renderAll();deepLink()},
       e=>{$("#syncState").textContent="Verbindung unterbrochen. Seite neu laden.";});
   } else {
     mode="local"; orders=lsLoad(); try{einkauf=JSON.parse(localStorage.getItem(LS+"-einkauf")||"{}")}catch(e){einkauf={}} try{plzEigen=JSON.parse(localStorage.getItem(LS+"-plz")||"{}")}catch(e){plzEigen={}}
@@ -722,6 +722,21 @@ function renderAll(){
 }
 resetForm();renderAll();
 try{const t=localStorage.getItem("holle-tab");if(t)showTab(t)}catch(e){}
+/* ---------- Direktlinks aus Telegram: #b=<Bestellung> · #gs=<Gutschein> · #wl ---------- */
+let deepZiel=null;
+function deepLesen(){const m=location.hash.match(/^#(b|gs|wl)(?:=([\w-]+))?/);deepZiel=m?{art:m[1],id:m[2]||""}:null}
+function deepLink(){
+  if(!deepZiel) return;
+  const {art,id}=deepZiel, weg=()=>{deepZiel=null;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}};
+  if(art==="b"){const o=(typeof orders!=="undefined"?orders:[]).find(x=>x.id===id);if(!o)return;
+    showTab("neu");editOrder(id);weg();setTimeout(()=>{const f=$("#form");if(f)f.scrollIntoView({behavior:"smooth",block:"start"})},150);return}
+  if(art==="gs"){const g=(typeof gutscheine!=="undefined"?gutscheine:[]).find(x=>x.id===id);if(!g)return;
+    showTab("erinnern");setSeg("gutschein");if($("#gs-filter"))$("#gs-filter").value="alle";if($("#gs-such"))$("#gs-such").value=g.nr||g.name||"";
+    renderGutscheine();weg();setTimeout(()=>{const l=$("#gs-list");if(l)l.scrollIntoView({behavior:"smooth",block:"start"})},150);return}
+  if(art==="wl"){showTab("erinnern");setSeg("warte");weg()}
+}
+deepLesen();
+window.addEventListener("hashchange",()=>{deepLesen();deepLink()});
 
 /* =====================================================================
    Holle-App: Erweiterungen gegenüber dem alten Bestellbuch
@@ -2056,7 +2071,7 @@ function preisInfo(p){
 var gutscheine=[], gsEinst={};
 function gsOffenNeu(){return (gutscheine||[]).filter(g=>g.status==="neu").length}
 const GS_ST={neu:"Neu",bestaetigt:"Zahlung angefragt",bezahlt:"Bezahlt",verschickt:"Verschickt",abgeholt:"Abgeholt",eingeloest:"Eingelöst",storniert:"Storniert"};
-window.__holle.db.collection("gutscheine").onSnapshot(s=>{gutscheine=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.created).localeCompare(String(a.created)));renderGutscheine();badge("#gs-n",gsOffenNeu());try{renderNachrichten()}catch(e){}try{renderKunden()}catch(e){}},()=>{});
+window.__holle.db.collection("gutscheine").onSnapshot(s=>{gutscheine=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.created).localeCompare(String(a.created)));renderGutscheine();badge("#gs-n",gsOffenNeu());try{renderNachrichten()}catch(e){}try{renderKunden()}catch(e){}deepLink()},()=>{});
 window.__holle.db.collection("einstellungen").onSnapshot(s=>{const d=s.docs.find(x=>x.id==="gutschein");gsEinst=d?d.data():{};
   [["paypal","#gs-paypal"],["iban","#gs-iban"]].forEach(([k,id])=>{const e=$(id);if(e&&document.activeElement!==e)e.value=gsEinst[k]||""})},()=>{});
 ["#gs-paypal","#gs-iban"].forEach(id=>{const e=$(id);if(e)e.addEventListener("change",async()=>{
